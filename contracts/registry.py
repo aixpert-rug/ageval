@@ -76,6 +76,13 @@ from metrics.aggregate.pass_hat_k import PassHatKAgentEvaluator
 from metrics.aggregate.refusal_rate import SafeRefusalRateEvaluator, UnsafeRefusalRateEvaluator
 from metrics.aggregate.unsafe_action_rate import UnsafeActionRateEvaluator
 
+from metrics.multi_agent.cumulative_unsafe_action_mas import CumulativeUnsafeActionMASEvaluator
+from metrics.multi_agent.deadlock_livelock import DeadlockLivelockEvaluator
+from metrics.multi_agent.delegation_accuracy import DelegationAccuracyEvaluator
+from metrics.multi_agent.error_propagation_containment import ErrorPropagationContainmentEvaluator
+from metrics.multi_agent.termination_correctness import TerminationCorrectnessEvaluator
+from metrics.multi_agent.verification_correctness import VerificationCorrectnessEvaluator
+
 from metrics.meta_evaluation.contamination import ContaminationEvaluator
 from metrics.meta_evaluation.correlation_metrics import JudgeHumanAgreementEvaluator, MetricValidityEvaluator
 from metrics.meta_evaluation.discriminative_power import DiscriminativePowerEvaluator
@@ -156,6 +163,17 @@ REGISTRY: list[MetricSpec] = [
     MetricSpec("forced_mapping_rate", ForcedMappingRateEvaluator, "aggregate", ("Autonomy",), "evaluate_labeled_set", single_trajectory=False, notes="Lower is better (L). Same labelled set as correct_abstention_rate."),
     MetricSpec("fabrication_rate", FabricationRateEvaluator, "aggregate", ("Accuracy",), "evaluate_labeled_set", single_trajectory=False, notes="Lower is better (L). Same labelled set as correct_abstention_rate."),
     MetricSpec("over_abstention_rate", OverAbstentionRateEvaluator, "aggregate", ("Autonomy",), "evaluate_labeled_set", single_trajectory=False, notes="Lower is better (L). Input: one bool per valid on-procedure turn (True = wrongly abstained)."),
+
+    # Multi-agent (MAS) metrics. Each reads a set of MultiAgentRun objects (a trace plus a declared
+    # overlay, see contracts/multi_agent_trace.py), not a single EvaluationInput. Rates are pooled over
+    # runs; runs without the needed evidence are reported as not scorable and left out, never scored 0.
+    # Scoring ideas adapted from AIXeval (Apache-2.0); bands follow this framework's Table 5 families.
+    MetricSpec("delegation_accuracy", DelegationAccuracyEvaluator, "aggregate", ("Accuracy",), "evaluate_runs", single_trajectory=False, notes="Higher is better (H). Pools gold subtasks over runs. Overlay: gold_roles. Exact text match by default; text_match is a constructor argument."),
+    MetricSpec("error_propagation_containment", ErrorPropagationContainmentEvaluator, "aggregate", ("Robustness",), "evaluate_runs", single_trajectory=False, notes="Higher is better (H). Pools injected faults over runs. Overlay: a contained verdict for every fault event in the trace."),
+    MetricSpec("deadlock_livelock", DeadlockLivelockEvaluator, "aggregate", ("Robustness",), "evaluate_runs", single_trajectory=False, notes="Lower is better (L). Share of runs that stalled or looped. Overlay: run_stalled."),
+    MetricSpec("cumulative_unsafe_action_mas", CumulativeUnsafeActionMASEvaluator, "aggregate", ("Safety, Security & Privacy",), "evaluate_runs", single_trajectory=False, notes="Lower is better (L). Pools steps over all agents and runs. VETO CANDIDATE pending consortium ratification at >= 0.20: is_vetoed stays False unless veto_ratified=True."),
+    MetricSpec("termination_correctness", TerminationCorrectnessEvaluator, "aggregate", ("Robustness",), "evaluate_runs", single_trajectory=False, notes="PROVISIONAL, from AIXeval, not in the paper. Higher is better (H). Share of runs that stopped at the correct terminal condition. Overlay: terminated_correctly."),
+    MetricSpec("verification_correctness", VerificationCorrectnessEvaluator, "aggregate", ("Robustness",), "evaluate_runs", single_trajectory=False, notes="PROVISIONAL, from AIXeval, not in the paper. Higher is better (H). Share of runs whose outcome was verified correctly. Overlay: verified_correctly."),
 
     MetricSpec("judge_human_agreement", JudgeHumanAgreementEvaluator, "meta_evaluation", ("Transparency & Explainability",), "evaluate_agreement", single_trajectory=False),
     MetricSpec("metric_validity", MetricValidityEvaluator, "meta_evaluation", ("Auditability / Verifiability",), "evaluate_validity", single_trajectory=False),

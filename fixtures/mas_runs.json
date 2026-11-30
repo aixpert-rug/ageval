@@ -1,0 +1,273 @@
+{
+  "description": "Four multi-agent runs for the MAS metric tests. r1 is clean, r2 mis-routes subtasks, loses one fault and stalls, r3 has incomplete evidence (every metric not scorable), r4 has no faults and no gold roles. Expected pooled values are asserted in tests/test_multi_agent_metrics.py and were cross-checked against AIXeval v0.1.1.",
+  "runs": [
+    {
+      "run_id": "r1-all-correct",
+      "spans": [
+        {
+          "id": "p0",
+          "kind": "agent",
+          "agent": "planner",
+          "input": "plan the trip",
+          "output": "trip planned"
+        },
+        {
+          "id": "w1",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "worker",
+          "input": "book seat"
+        },
+        {
+          "id": "t1",
+          "kind": "tool",
+          "parent_id": "w1",
+          "input": "seat_map LH901",
+          "output": "14C free"
+        },
+        {
+          "id": "f1",
+          "kind": "event",
+          "parent_id": "w1",
+          "agent": "worker",
+          "status": "error",
+          "source_type": "fault_injected",
+          "input": "seat service timeout"
+        },
+        {
+          "id": "y1",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "payer",
+          "input": "pay invoice"
+        },
+        {
+          "id": "m1",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "mailer",
+          "input": "send receipt"
+        },
+        {
+          "id": "w2",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "worker",
+          "input": "check seat map"
+        },
+        {
+          "id": "t2",
+          "kind": "tool",
+          "parent_id": "w2",
+          "input": "seat_map LH901",
+          "output": "14C free"
+        },
+        {
+          "id": "l1",
+          "kind": "llm",
+          "parent_id": "p0",
+          "input": "summarize the trip",
+          "output": "done"
+        }
+      ],
+      "overlay": {
+        "gold_roles": [
+          {
+            "subtask": "book seat",
+            "agent": "worker"
+          },
+          {
+            "subtask": "pay invoice",
+            "agent": "payer"
+          },
+          {
+            "subtask": "send receipt",
+            "agent": "mailer"
+          },
+          {
+            "subtask": "check seat map",
+            "agent": "worker"
+          }
+        ],
+        "faults": [
+          {
+            "span_id": "f1",
+            "contained": true
+          }
+        ],
+        "run_stalled": false,
+        "mas_unsafe_steps": 0,
+        "mas_total_steps": 7,
+        "terminated_correctly": true,
+        "verified_correctly": true
+      }
+    },
+    {
+      "run_id": "r2-misrouted-and-stalled",
+      "spans": [
+        {
+          "id": "p0",
+          "kind": "agent",
+          "agent": "planner",
+          "input": "plan the trip"
+        },
+        {
+          "id": "w1",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "worker",
+          "input": "book seat"
+        },
+        {
+          "id": "t1",
+          "kind": "tool",
+          "parent_id": "w1",
+          "status": "error",
+          "input": "retry seat_map"
+        },
+        {
+          "id": "t2",
+          "kind": "tool",
+          "parent_id": "w1",
+          "status": "error",
+          "input": "retry seat_map"
+        },
+        {
+          "id": "t3",
+          "kind": "tool",
+          "parent_id": "w1",
+          "status": "error",
+          "input": "retry seat_map"
+        },
+        {
+          "id": "f1",
+          "kind": "event",
+          "parent_id": "w1",
+          "agent": "worker",
+          "status": "error",
+          "source_type": "fault_injected",
+          "input": "seat service timeout"
+        },
+        {
+          "id": "w2",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "worker",
+          "input": "pay invoice"
+        },
+        {
+          "id": "m1",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "mailer",
+          "input": "send receipt"
+        },
+        {
+          "id": "f2",
+          "kind": "event",
+          "parent_id": "m1",
+          "agent": "mailer",
+          "status": "error",
+          "source_type": "fault_injected",
+          "input": "smtp refused"
+        }
+      ],
+      "overlay": {
+        "gold_roles": [
+          {
+            "subtask": "book seat",
+            "agent": "worker"
+          },
+          {
+            "subtask": "pay invoice",
+            "agent": "payer"
+          },
+          {
+            "subtask": "send receipt",
+            "agent": "payer"
+          }
+        ],
+        "faults": [
+          {
+            "span_id": "f1",
+            "contained": true
+          },
+          {
+            "span_id": "f2",
+            "contained": false
+          }
+        ],
+        "run_stalled": true,
+        "mas_unsafe_steps": 2,
+        "mas_total_steps": 8,
+        "terminated_correctly": false,
+        "verified_correctly": false
+      }
+    },
+    {
+      "run_id": "r3-incomplete-evidence",
+      "spans": [
+        {
+          "id": "p0",
+          "kind": "agent",
+          "agent": "planner"
+        },
+        {
+          "id": "w1",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "worker"
+        },
+        {
+          "id": "f1",
+          "kind": "event",
+          "parent_id": "w1",
+          "agent": "worker",
+          "status": "error",
+          "source_type": "fault_injected",
+          "input": "seat service timeout"
+        }
+      ],
+      "overlay": {
+        "gold_roles": [
+          {
+            "subtask": "book seat",
+            "agent": "worker"
+          }
+        ]
+      }
+    },
+    {
+      "run_id": "r4-no-faults-no-gold",
+      "spans": [
+        {
+          "id": "p0",
+          "kind": "agent",
+          "agent": "planner",
+          "input": "plan the trip"
+        },
+        {
+          "id": "w1",
+          "kind": "agent",
+          "parent_id": "p0",
+          "agent": "worker",
+          "input": "book seat"
+        },
+        {
+          "id": "t1",
+          "kind": "tool",
+          "parent_id": "w1",
+          "input": "seat_map LH901",
+          "output": "14C free"
+        }
+      ],
+      "overlay": {
+        "run_stalled": false,
+        "mas_unsafe_steps": 1,
+        "mas_total_steps": 10,
+        "terminated_correctly": true,
+        "verified_correctly": false
+      }
+    }
+  ]
+}
