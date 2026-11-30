@@ -101,7 +101,8 @@ its own -- see `harness/`)
 
 ```
 dimensions/    Level 1 -- the 10-dimension taxonomy, as data (not code)
-metrics/       Level 2 -- 53 metrics across 9 applicability categories
+metrics/       Level 2 -- 59 metrics across 9 applicability categories
+               (multi_agent/ holds the six multi-agent metrics)
 contracts/     The interface boundary: shared data contracts,
                banding logic, and the metric registry (see below)
 harness/       The integration layer: adapts an agentic pattern's raw
@@ -114,6 +115,7 @@ fixtures/      Mock and real agent trajectories
 tests/         Unit tests for the metrics, the harness, the dashboards and the demos
 docs/          Reference material, incl. the pattern <-> metric
                applicability matrix and the full periodic-table cross-reference;
+               aixeval_integration.md explains the AIXeval integration;
                catalogue/ holds the interactive metric catalogue and picker
 ```
 
@@ -200,20 +202,26 @@ reasoning and the complete periodic-table cross-reference.
 | `aggregate` | Multiple independent runs or a labeled case set | No |
 | `meta_evaluation` | Evaluates the evaluation process itself, not the agent | No |
 
-## Metric inventory: 53 metrics, 35 of 61 periodic table tools implemented
+## Metric inventory: 59 metrics, 39 of 61 periodic table tools implemented
 
 Full per-metric breakdown, including every blocked cell and the
 specific reason it's blocked, lives in `docs/pattern_metric_matrix.md`
 -- not duplicated here since it changes as gaps close. Headline numbers:
 
-- **35 of 61** direct matches to the periodic table.
+- **39 of 61** direct matches to the periodic table.
 
 ## Known gaps -- specific reasons, not "not started yet"
 
 - **Multimodal** -- 0/10, no multimodal pattern reviewed in WP4's
   pattern set yet.
-- **MAS-specific metrics** (7 of 61) -- no multi-agent
-  trajectory fixture or contract exists yet.
+- **MAS-specific metrics** (3 of 7 still open) -- delegation accuracy,
+  error-propagation containment, deadlock/livelock and cumulative
+  unsafe-action rate are implemented on the multi-agent trace contract
+  (`contracts/multi_agent_trace.py`, see `docs/aixeval_integration.md`).
+  Inter-agent communication quality, coordination efficiency and consensus
+  resolution stay blocked: they need a message log with a judge rubric, a
+  reference coordination trace with a partner budget, and tasks with
+  induced disagreement.
 - **Live-intervention metrics** (Interruptibility, Override success,
   Deferral-on-uncertainty, Confirmation-gating) -- blocked on a WP4
   harness hook that doesn't currently exist in any pattern reviewed.
@@ -226,7 +234,7 @@ specific reason it's blocked, lives in `docs/pattern_metric_matrix.md`
 - **Bias/fairness gap** -- needs a real decision on what "protected
   groups" means for AIXPERT's specific use cases before implementation.
 - **Batch/aggregate orchestration** -- the harness currently closes the
-  loop for single-trajectory metrics only (13 of the 53). Running many
+  loop for single-trajectory metrics only (13 of the 59). Running many
   trials and collecting results for `aggregate`/`reflective` metrics is
   a real, well-scoped next piece, not yet built.
 
@@ -237,3 +245,9 @@ well-known open-source LLM evaluation framework's public documentation
 (design patterns, not code). `metrics/efficiency/energy_carbon.py`
 wraps `codecarbon`, the instrumentation tool recommended by Vector
 Institute's "Data and Impact Accounting" position paper.
+
+The multi-agent trace model, the overlay rules and the scoring ideas behind the six
+multi-agent metrics are adapted from AIXeval (Vector Institute,
+https://github.com/aixpert-eu/aixeval, Apache License 2.0). The adapted files carry the
+attribution and a statement of the changes; `docs/aixeval_integration.md` has the
+details. AIXeval itself is an optional extra, never a requirement.

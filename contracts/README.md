@@ -49,3 +49,13 @@ Mitigation:
   at all. They typically expose a list of escalation/audit events instead.
   `metrics/governance/` reads that directly — a second, separate contract,
   documented there rather than here.
+
+## Multi-agent trace contract
+
+`multi_agent_trace.py` is a third, separate contract: the evidence the multi-agent metrics
+(`metrics/multi_agent/`) read. A run is a flat list of `Span` records plus an overlay of declared
+ground truth (gold roles, fault verdicts, stall, unsafe/total steps, termination and verification
+flags). It is plain JSON and has no dependency on AIXeval or on WP4. A field is built only when its
+evidence is complete, so a metric reports a run as not scorable instead of scoring a guess.
+`aixeval_adapter.py` is an optional bridge from AIXeval's parsers and scorecard. See
+`docs/aixeval_integration.md`.

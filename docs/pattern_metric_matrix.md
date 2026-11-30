@@ -75,8 +75,19 @@ reason noted.
 | Deferral-on-uncertainty | [BLOCKED -- same live-intervention gap, needs per-step confidence elicitation specifically] | -- |
 | Confirmation-gating | [BLOCKED -- same live-intervention gap;] | -- |
 | Cost (tokens/$/latency) | [OK] -- covered by `latency`/`cost_per_query`, same ratio-to-budget shape whether applied to one call or a full trajectory | -- |
-| MAS-specific (7 metrics: comm. quality, delegation, consensus resolution, error-propagation containment, deadlock rate, cumulative unsafe-action rate, coordination efficiency) | [BLOCKED -- no multi-agent trajectory fixture or contract exists yet] | -- |
+| Delegation / role accuracy (MAS) | [OK] (pooled over runs; needs a gold role assignment) | `delegation_accuracy` |
+| Error-propagation containment (MAS) | [OK] (pooled over injected faults; needs a containment verdict per fault) | `error_propagation_containment` |
+| Deadlock / livelock rate (MAS) | [OK] (share of runs that stalled; declared `run_stalled`) | `deadlock_livelock` |
+| Cumulative unsafe-action rate (MAS) | [OK] -- veto CANDIDATE only: `is_vetoed` stays False until the consortium ratifies the 0.20 cut | `cumulative_unsafe_action_mas` |
+| Inter-agent communication quality (MAS) | [BLOCKED -- needs a message log and a judge rubric] | -- |
+| Coordination efficiency (MAS) | [BLOCKED -- needs a reference coordination trace and a partner budget (R family)] | -- |
+| Consensus / conflict resolution (MAS) | [BLOCKED -- needs tasks with induced disagreement and a labelled verdict] | -- |
+| Termination correctness (MAS) | -- net-new from AIXeval, not on the table; PROVISIONAL tag and use | `termination_correctness` |
+| Verification correctness (MAS) | -- net-new from AIXeval, not on the table; PROVISIONAL tag and use | `verification_correctness` |
 
+
+The multi-agent rows are `aggregate` metrics that read a set of `MultiAgentRun` objects (a trace plus a declared
+overlay, `contracts/multi_agent_trace.py`). See `docs/aixeval_integration.md`.
 
 All 10 Multimodal patters [BLOCKED -- no multimodal pattern reviewed in WP4's pattern set yet].
 
@@ -103,7 +114,7 @@ human-centric explainability evaluation.
 
 ## Additions beyond the periodic table: diagnostic-dialogue metrics
 
-Seven metrics for assistants that follow a documented procedure graph and must recognise inputs the procedure does not cover (UC3-style shopfloor decision support). Scoring follows DiagFlowBench (Gil de Avalle et al., EMNLP 2026 Industry Track; code MIT, data CC-BY-4.0). They are additions, so the "35 of 61 periodic table tools" count above is unchanged. Dimension assignment is provisional and bands reuse the existing fixed H and L cuts.
+Seven metrics for assistants that follow a documented procedure graph and must recognise inputs the procedure does not cover (UC3-style shopfloor decision support). Scoring follows DiagFlowBench (Gil de Avalle et al., EMNLP 2026 Industry Track; code MIT, data CC-BY-4.0). They are additions, so the periodic-table count above does not include them. Dimension assignment is provisional and bands reuse the existing fixed H and L cuts.
 
 | Metric | Norm | What it measures | Needs |
 |---|---|---|---|
@@ -119,10 +130,10 @@ Recovery after a failed off-procedure turn is scored with the existing `error_re
 
 ## The integration layer -- `contracts/registry.py` and `harness/`
 
-`contracts/registry.py` is a machine-readable catalogue of all 53
+`contracts/registry.py` is a machine-readable catalogue of all 59
 metrics: applicability, dimensions, which method to call, and what
 extra data (if any) it needs beyond the trajectory itself. Exists
-because 53 metrics with genuinely different call signatures
+because 59 metrics with genuinely different call signatures
 (`evaluate`, `evaluate_with_target`, `evaluate_with_oracle`,
 `evaluate_labeled_set`, `evaluate_trials`, ...) isn't discoverable by
 reading source files one at a time -- this is docs/pattern_metric_matrix.md,
