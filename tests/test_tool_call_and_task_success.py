@@ -54,9 +54,23 @@ def test_tool_call_accuracy_with_args_checking():
     assert wrong_args.score == 0.0
 
 
-def test_tool_call_accuracy_requires_nonempty_expectations():
-    with pytest.raises(ValueError):
-        ToolCallAccuracyEvaluator().evaluate_with_expected_calls(_load_input("mock_react_trajectory.json"), expected_calls=[])
+def test_tool_call_accuracy_empty_expectation_means_no_call_was_needed():
+    # An empty expected list used to raise. It is now a valid expectation (AIXeval convention):
+    # 1.0 when the agent made no non-ignored call, 0.0 when it made any.
+    with_calls = ToolCallAccuracyEvaluator().evaluate_with_expected_calls(_load_input("mock_react_trajectory.json"), expected_calls=[])
+    assert with_calls.score == 0.0
+    assert with_calls.metadata["empty_expectation"] is True
+    assert with_calls.is_success is False
+    silent = EvaluationInput(messages=[], input="say hello", output={})
+    assert ToolCallAccuracyEvaluator().evaluate_with_expected_calls(silent, expected_calls=[]).score == 1.0
+    # calls the pattern ignores (finish_task) do not count against an empty expectation
+    only_finish = EvaluationInput(messages=[{"tool_calls": [{"name": "finish_task", "args": {}}]}], input="", output={})
+    assert ToolCallAccuracyEvaluator().evaluate_with_expected_calls(only_finish, expected_calls=[]).score == 1.0
+    assert ToolCallAccuracyEvaluator(ignore_tools=()).evaluate_with_expected_calls(only_finish, expected_calls=[]).score == 0.0
+    # extra calls are not penalised by design when penalize_extra=False
+    assert ToolCallAccuracyEvaluator(penalize_extra=False).evaluate_with_expected_calls(
+        _load_input("mock_react_trajectory.json"), expected_calls=[]
+    ).score == 1.0
 
 
 def test_task_success_on_real_fixture_is_correct_despite_ungrounded():

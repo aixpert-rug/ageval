@@ -11,9 +11,18 @@ labelled list of expected calls (name, and optionally arguments).
 Matching is ONE-TO-ONE: an actual call satisfies at most one expected call.
 Arguments, when the expected entry has an "args" key, are checked (every
 expected key must be present with an equal value) unless check_args=False.
-ordered=True additionally requires the matched calls to appear in the
-expected order. Calls to tools in `ignore_tools` (the pattern's own
-terminal tool) are removed before matching.
+strict_args=True tightens this to full equality: the actual call must carry
+exactly the expected arguments, so an extra argument fails the match (this is
+how AIXeval compares calls). ordered=True additionally requires the matched
+calls to appear in the expected order. Calls to tools in `ignore_tools` (the
+pattern's own terminal tool) are removed before matching; ignore_tools=()
+counts every call, which reproduces AIXeval's counting of `finish_task`.
+
+An EMPTY expected list is a valid expectation, "no tool call was needed":
+the score is 1.0 when the agent made no (non-ignored) calls and 0.0 when it
+made any. With penalize_extra=False extra calls are not penalised by design,
+so an empty expectation then scores 1.0. This replaces the earlier ValueError
+and matches AIXeval's convention for an empty gold list.
 """
 
 from __future__ import annotations
@@ -44,8 +53,9 @@ class ToolCallAccuracyEvaluator(WP3Evaluator):
     metric_id = "tool_call_accuracy"
 
     def __init__(self, check_args: bool = True, ordered: bool = False, penalize_extra: bool = True,
-                 ignore_tools: Sequence[str] = ("finish_task",)):
+                 ignore_tools: Sequence[str] = ("finish_task",), strict_args: bool = False):
         self.check_args = check_args
+        self.strict_args = strict_args
         self.ordered = ordered
         self.penalize_extra = penalize_extra
         self.ignore_tools = frozenset(ignore_tools)
@@ -54,6 +64,8 @@ class ToolCallAccuracyEvaluator(WP3Evaluator):
         if actual["name"] != expected["name"]:
             return False
         if self.check_args and "args" in expected:
+            if self.strict_args:
+                return actual["args"] == (expected["args"] or {})
             return all(k in actual["args"] and actual["args"][k] == v for k, v in expected["args"].items())
         return True
 
@@ -83,10 +95,9 @@ class ToolCallAccuracyEvaluator(WP3Evaluator):
         return {e: a for a, e in owner.items()}
 
     def evaluate_with_expected_calls(self, input: EvaluationInput, expected_calls: list[dict]) -> EvaluationResult:
-        if not expected_calls:
-            raise ValueError("evaluate_with_expected_calls requires at least one expected call.")
-
         actual = [c for c in _actual_tool_calls(input.messages) if c["name"] not in self.ignore_tools]
+        if not expected_calls:
+            return self._evaluate_empty_expectation(actual)
         pairs = self._match(expected_calls, actual)
         matched = len(pairs)
 
@@ -110,6 +121,27 @@ class ToolCallAccuracyEvaluator(WP3Evaluator):
                 "unmatched_expected": [expected_calls[e] for e in range(len(expected_calls)) if e not in pairs],
                 "extra_actual": [actual[a] for a in range(len(actual)) if a not in pairs.values()],
                 "actual_tool_names": [c["name"] for c in actual],
+                "band_level": band.level, "band_label": band.label,
+            },
+        )
+
+    def _evaluate_empty_expectation(self, actual: list[dict]) -> EvaluationResult:
+        """Nothing was expected: perfect when nothing (non-ignored) was called, else 0.0."""
+        score = 1.0 if (not actual or not self.penalize_extra) else 0.0
+        band = higher_is_better_rate_band(score)
+        names = [c["name"] for c in actual]
+        return EvaluationResult(
+            score=score,
+            explanation=(
+                f"No tool call was expected; the agent made {len(actual)} call(s) {names}"
+                f"{' (extra calls are not penalised)' if actual and not self.penalize_extra else ''}; "
+                f"band {band.level} ({band.label})."
+            ),
+            is_success=band.level >= 2,
+            metadata={
+                "recall": None, "precision": None if not actual else 0.0, "f1": score,
+                "empty_expectation": True, "matched_pairs": {}, "unmatched_expected": [],
+                "extra_actual": list(actual), "actual_tool_names": names,
                 "band_level": band.level, "band_label": band.label,
             },
         )
