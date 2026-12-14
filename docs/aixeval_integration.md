@@ -189,10 +189,7 @@ pip install git+https://github.com/aixpert-eu/aixeval
 
 The trace model, the derivations, the overlay rules and the scoring ideas of the six metrics are
 adapted from AIXeval, Copyright 2022 to 2026 Vector Institute, licensed under the Apache License,
-Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The adapted files carry this attribution and
-a statement of what was changed. Vector Institute names and logos are not licensed for use. Resources
-used in preparing AIXeval were provided, in part, by the Province of Ontario, the Government of Canada
-through CIFAR, and companies sponsoring the Vector Institute.
+Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
 
 Changes made here: no dependency on the `aixeval` package; spans and overlays read from plain JSON; two
 extra declared overlay flags; configurable delegation text matching; impossible counts raise instead of
